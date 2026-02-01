@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Be My Valentine?</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: 'Press Start 2P', monospace;
+}
+
+body {
+  margin: 0;
+  background: black;
+  color: #fff;
+  overflow: hidden;
+}
+
+/* BACKGROUND CANVAS */
+#bgPixels, #rainCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* MAIN */
+.container {
+  position: relative;
+  z-index: 5;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+h1 {
+  font-size: 14px;
+  margin-bottom: 30px;
+  color: #3fa9ff; /* BLUE QUESTION TEXT */
+}
+
+/* BUTTONS */
+.buttons {
+  position: relative;
+  width: 300px;
+  height: 200px;
+}
+
+button {
+  position: absolute;
+  padding: 12px 18px;
+  border-radius: 30px;
+  border: 3px solid white;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+#yes {
+  left: 100px;
+  top: 80px;
+  background: #ff0033; /* RED YES */
+  color: white;
+}
+
+#no {
+  left: 40px;
+  top: 20px;
+  background: black; /* BLACK NO */
+  color: white;
+}
+
+/* MESSAGE BUBBLES */
+.message {
+  position: fixed;
+  max-width: 240px;
+  background: black;
+  border: 3px solid white;
+  padding: 10px;
+  font-size: 9px;
+  color: #ffd6ea;
+  z-index: 4;
+  opacity: 0;
+  animation: fadeFloat 5s ease forwards;
+}
+
+@keyframes fadeFloat {
+  0% { opacity: 0; transform: translateY(10px); }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-25px); }
+}
+
+/* CELEBRATION */
+#celebration {
+  position: fixed;
+  inset: 0;
+  background: black;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  z-index: 10;
+}
+
+#celebration h2 {
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+.pixel-couple {
+  font-size: 40px;
+}
+
+/* ACHIEVEMENT */
+.achievement {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  border: 3px solid white;
+  padding: 10px;
+  background: black;
+  font-size: 8px;
+  z-index: 6;
+  animation: fadeFloat 4s ease forwards;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="bgPixels"></canvas>
+<canvas id="rainCanvas"></canvas>
+
+<div class="container">
+  <h1>Will you be my Valentine? 💙</h1>
+
+  <div class="buttons">
+    <button id="yes">YES</button>
+    <button id="no">NO</button>
+  </div>
+</div>
+
+<div id="celebration">
+  <h2>🎉 VALENTINE UNLOCKED 🎉</h2>
+  <div class="pixel-couple">👩‍❤️‍👨</div>
+</div>
+
+<script>
+/* MOBILE VIBRATION */
+function vibrate() {
+  if (navigator.vibrate) navigator.vibrate(50);
+}
+
+/* MESSAGES */
+const messages = [
+  "I like you 💗",
+  "I love you 💕",
+  "We can eat food together 🍜",
+  "We can listen music together 🎧",
+  "Hugs are always nice 🤍",
+  "Hold my hands?",
+  "Forehead kisses 💋",
+  "I'm lucky I found you 🍀",
+  "Your hairstyle is the best ✨",
+  "Can I kiss your lips? 😘",
+  "Please be my Valentine 💘"
+];
+
+let msgIndex = 0;
+const noBtn = document.getElementById("no");
+const yesBtn = document.getElementById("yes");
+
+// ---------------------------
+// FIRE + SIZZLE SOUND (Web Audio API)
+// ---------------------------
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playFireSizzle() {
+  const bufferSize = audioCtx.sampleRate * 0.2;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const output = buffer.getChannelData(0);
+  for (let i=0;i<bufferSize;i++) output[i] = (Math.random()*2-1)*Math.pow(1-i/bufferSize,2);
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  const gainNode = audioCtx.createGain();
+  gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+  noise.connect(gainNode).connect(audioCtx.destination);
+  noise.start();
+  const osc = audioCtx.createOscillator();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(800 + Math.random()*800, audioCtx.currentTime);
+  const gainOsc = audioCtx.createGain();
+  gainOsc.gain.setValueAtTime(0.05, audioCtx.currentTime);
+  gainOsc.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+  osc.connect(gainOsc).connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.25);
+}
+
+/* NO CLICK */
+noBtn.addEventListener("click", () => {
+  playFireSizzle();
+  vibrate();
+  const msg = document.createElement("div");
+  msg.className = "message";
+  msg.textContent = messages[msgIndex % messages.length];
+  msgIndex++;
+  msg.style.left = (yesBtn.offsetLeft + Math.random()*120 - 60)+"px";
+  msg.style.top  = (yesBtn.offsetTop + Math.random()*60 - 30)+"px";
+  document.body.appendChild(msg);
+  setTimeout(()=>msg.remove(),5200);
+  noBtn.style.left = Math.random()*200+"px";
+  noBtn.style.top  = Math.random()*150+"px";
+});
+
+/* YES CLICK */
+yesBtn.addEventListener("click", () => {
+  playFireSizzle();
+  vibrate();
+  document.getElementById("celebration").style.display = "flex";
+  const ach = document.createElement("div");
+  ach.className = "achievement";
+  ach.textContent = "🏆 Achievement Unlocked: Valentine";
+  document.body.appendChild(ach);
+  setTimeout(()=>ach.remove(),4500);
+});
+
+/* PIXEL BACKGROUND */
+const bg = document.getElementById("bgPixels");
+const bctx = bg.getContext("2d");
+function resizeBG(){ bg.width=innerWidth; bg.height=innerHeight; }
+resizeBG();
+addEventListener("resize", resizeBG);
+setInterval(()=>{
+  bctx.clearRect(0,0,bg.width,bg.height);
+  bctx.font="10px monospace";
+  for(let i=0;i<120;i++){
+    if(Math.random()<0.4){
+      bctx.fillStyle="#220011";
+      bctx.fillText("❤",Math.random()*bg.width,Math.random()*bg.height);
+    }
+  }
+},1200);
+
+/* HEART RAIN */
+const rain = document.getElementById("rainCanvas");
+const rctx = rain.getContext("2d");
+function resizeRain(){ rain.width=innerWidth; rain.height=innerHeight; }
+resizeRain();
+addEventListener("resize", resizeRain);
+
+let drops = [];
+function spawnDrop(){ drops.push({ x: Math.random()*rain.width, y:-10, speed:Math.random()*0.6+0.3, alpha:0, fadeIn:true }); }
+
+function drawRain(){
+  rctx.clearRect(0,0,rain.width,rain.height);
+  rctx.font="12px monospace";
+  drops.forEach((d,i)=>{
+    d.y += d.speed;
+    if(d.fadeIn){
+      d.alpha += 0.005;
+      if(d.alpha>=1) d.fadeIn=false;
+    } else d.alpha -= 0.002;
+    if(d.alpha<=0) drops.splice(i,1);
+    rctx.globalAlpha=d.alpha;
+    rctx.fillStyle="#ff4d88";
+    rctx.fillText("❤",d.x,d.y);
+  });
+  rctx.globalAlpha=1;
+}
+
+setInterval(spawnDrop,320);
+setInterval(drawRain,40);
+
+</script>
+
+</body>
+</html>
